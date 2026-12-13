@@ -1,0 +1,12 @@
+services:
+  khanavali:
+    build: .
+    container_name: basaveshwara-khanavali
+    ports:
+      - "8000:8000"
+    environment:
+      APP_PASSWORD: "change-me"          # password to open the app
+      SECRET_KEY: "change-this-to-a-long-random-text"
+    volumes:
+      - ./data:/app/data                 # your data is saved here
+    restart: unless-stopped

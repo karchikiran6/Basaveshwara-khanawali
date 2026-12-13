@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="kpis">
+  <div class="kpi"><div class="label">Today's collection</div><div class="value">{{ today_coll|rs }}</div></div>
+  <div class="kpi"><div class="label">This month collection</div><div class="value">{{ month_coll|rs }}</div></div>
+  <div class="kpi"><div class="label">This month expenses</div><div class="value">{{ month_exp|rs }}</div></div>
+  <div class="kpi"><div class="label">This month profit</div><div class="value {{ 'green' if profit >= 0 else 'red' }}">{{ profit|rs }}</div></div>
+  <div class="kpi"><div class="label">Supplier dues (credit)</div><div class="value">{{ dues|rs }}</div></div>
+  <div class="kpi"><div class="label">Items to reorder</div><div class="value red">{{ low|length }}</div></div>
+</div>
+
+<div class="card">
+  <h2>Last 6 months <span class="legend"><span style="background:var(--brand)"></span>Collection<span style="background:#9ca3af"></span>Expenses</span></h2>
+  <div class="bars">
+    {% for m in months %}
+    <div class="bar-group">
+      <div class="bar-pair">
+        <div class="bar c" style="height:{{ (m.coll / max_bar * 125)|round(0) }}px" title="Collection {{ m.coll|rs }}"></div>
+        <div class="bar e" style="height:{{ (m.exp / max_bar * 125)|round(0) }}px" title="Expenses {{ m.exp|rs }}"></div>
+      </div>
+      <div class="bar-label">{{ m.label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="scroll"><table>
+    <tr><th>Month</th><th class="n">Collection</th><th class="n">Expenses</th><th class="n">Profit</th></tr>
+    {% for m in months %}
+    <tr><td>{{ m.label }}</td><td class="n">{{ m.coll|rs }}</td><td class="n">{{ m.exp|rs }}</td>
+        <td class="n {{ 'green' if m.profit >= 0 else 'red' }}">{{ m.profit|rs }}</td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+
+<div class="card">
+  <h2>This month's spend by category</h2>
+  {% if categories %}
+  <table>
+    <tr><th>Category</th><th class="n">Amount</th></tr>
+    {% for c in categories %}<tr><td>{{ c.category }}</td><td class="n">{{ c.amount|rs }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="legend">No purchases this month yet.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Items to reorder now</h2>
+  {% if low %}
+  <table>
+    <tr><th>Item</th><th class="n">In stock</th><th class="n">Reorder at</th></tr>
+    {% for r in low %}<tr><td>{{ r.name }}</td><td class="n">{{ '%g'|format(r.in_stock) }} {{ r.unit }}</td><td class="n">{{ '%g'|format(r.reorder) }} {{ r.unit }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="green">All items stocked.</p>{% endif %}
+</div>
+{% endblock %}

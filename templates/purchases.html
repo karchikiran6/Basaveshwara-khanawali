@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Add purchase or expense</h2>
+  <form method="post" class="grid">
+    <label>Date <input type="date" name="day" value="{{ today }}" required></label>
+    <label>Item / Expense
+      <select name="item" required>
+        <optgroup label="Groceries & stock">{% for i in items %}<option>{{ i }}</option>{% endfor %}</optgroup>
+        <optgroup label="Other expenses">{% for e in expenses %}<option>{{ e }}</option>{% endfor %}</optgroup>
+      </select>
+    </label>
+    <label>Qty <input type="number" step="any" min="0" name="qty" inputmode="decimal" required></label>
+    <label>Rate (₹) <input type="number" step="any" min="0" name="rate" inputmode="decimal" required></label>
+    <label>Payment <select name="payment">{% for m in modes %}<option>{{ m }}</option>{% endfor %}</select></label>
+    <label>Supplier <input type="text" name="supplier"></label>
+    <label>Notes <input type="text" name="notes"></label>
+    <button type="submit">Save</button>
+  </form>
+  <p class="legend">For salary, rent or electricity: Qty = 1 and Rate = full amount.</p>
+</div>
+<div class="card scroll">
+  <h2>Recent purchases & expenses</h2>
+  <table>
+    <tr><th>Date</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th><th>Category</th><th>Payment</th><th>Supplier</th><th></th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.day }}</td><td>{{ r.item }}</td><td class="n">{{ '%g'|format(r.qty) }} {{ r.unit }}</td><td class="n">₹{{ '%g'|format(r.rate) }}</td>
+        <td class="n"><b>{{ r.amount|rs }}</b></td><td>{{ r.category }}</td>
+        <td>{% if r.payment == 'Credit (pay later)' %}<span class="pill">Credit</span>
+            <form method="post" action="{{ url_for('mark_paid', pid=r.id) }}" style="display:inline"><button class="small">Mark paid</button></form>
+            {% else %}{{ r.payment }}{% endif %}</td>
+        <td>{{ r.supplier or '' }}</td>
+        <td><form method="post" action="{{ url_for('delete', kind='purchase', rid=r.id) }}" onsubmit="return confirm('Delete this entry?')"><button class="small">Delete</button></form></td></tr>
+    {% else %}<tr><td colspan="9" class="legend">No entries yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

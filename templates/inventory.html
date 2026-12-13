@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card scroll">
+  <h2>Stock</h2>
+  <p class="legend">"Purchased" comes from the Purchases page automatically. Update Opening stock and Used, then tap Save on that row.</p>
+  <table>
+    <tr><th>Item</th><th>Category</th><th class="n">Opening</th><th class="n">Purchased</th><th class="n">Used</th><th class="n">In stock</th><th class="n">Reorder at</th><th>Status</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.name }} <span class="legend">({{ r.unit }})</span></td>
+      <td>{{ r.category }}</td>
+      <td class="n"><input form="f{{ r.id }}" type="number" step="any" name="opening" value="{{ '%g'|format(r.opening) }}" style="width:80px"></td>
+      <td class="n">{{ '%g'|format(r.bought) }}</td>
+      <td class="n"><input form="f{{ r.id }}" type="number" step="any" name="used" value="{{ '%g'|format(r.used) }}" style="width:80px"></td>
+      <td class="n"><b>{{ '%g'|format(r.in_stock) }}</b></td>
+      <td class="n"><input form="f{{ r.id }}" type="number" step="any" name="reorder" value="{{ '%g'|format(r.reorder) }}" style="width:80px"></td>
+      <td>{% if r.in_stock <= r.reorder %}<span class="pill">Low - reorder</span>{% else %}<span class="pill ok">OK</span>{% endif %}</td>
+      <td><form method="post" id="f{{ r.id }}"><input type="hidden" name="action" value="update"><input type="hidden" name="id" value="{{ r.id }}"><button class="small" type="submit">Save</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+<div class="card">
+  <h2>Add new item</h2>
+  <form method="post" class="grid">
+    <input type="hidden" name="action" value="add">
+    <label>Item name <input type="text" name="name" required></label>
+    <label>Category <input type="text" name="category" placeholder="Vegetables"></label>
+    <label>Unit <input type="text" name="unit" placeholder="kg"></label>
+    <label>Opening stock <input type="number" step="any" name="opening"></label>
+    <label>Reorder at <input type="number" step="any" name="reorder"></label>
+    <button type="submit">Add item</button>
+  </form>
+</div>
+{% endblock %}

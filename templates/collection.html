@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Add today's collection</h2>
+  <form method="post" class="grid">
+    <label>Date <input type="date" name="day" value="{{ today }}" required></label>
+    <label>Cash (₹) <input type="number" step="any" min="0" name="cash" inputmode="decimal"></label>
+    <label>UPI (₹) <input type="number" step="any" min="0" name="upi" inputmode="decimal"></label>
+    <label>Card (₹) <input type="number" step="any" min="0" name="card" inputmode="decimal"></label>
+    <label>Online orders (₹) <input type="number" step="any" min="0" name="online" inputmode="decimal"></label>
+    <label>Plates sold <input type="number" min="0" name="plates" inputmode="numeric"></label>
+    <label>Notes <input type="text" name="notes"></label>
+    <button type="submit">Save</button>
+  </form>
+</div>
+<div class="card scroll">
+  <h2>Recent collections</h2>
+  <table>
+    <tr><th>Date</th><th class="n">Cash</th><th class="n">UPI</th><th class="n">Card</th><th class="n">Online</th><th class="n">Total</th><th class="n">Plates</th><th>Notes</th><th></th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.day }}</td><td class="n">{{ r.cash|rs }}</td><td class="n">{{ r.upi|rs }}</td><td class="n">{{ r.card|rs }}</td>
+        <td class="n">{{ r.online|rs }}</td><td class="n"><b>{{ r.total|rs }}</b></td><td class="n">{{ r.plates }}</td><td>{{ r.notes or '' }}</td>
+        <td><form method="post" action="{{ url_for('delete', kind='collection', rid=r.id) }}" onsubmit="return confirm('Delete this entry?')"><button class="small">Delete</button></form></td></tr>
+    {% else %}<tr><td colspan="9" class="legend">No entries yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}
