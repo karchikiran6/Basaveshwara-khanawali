@@ -226,6 +226,100 @@ def inventory():
     return render_template("inventory.html", rows=stock_rows(db))
 
 
+# ---------------------------------------------------------------- bill scanner
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+BILL_MODEL = os.environ.get("BILL_MODEL", "claude-sonnet-5-5")
+
+BILL_PROMPT = """You read purchase bills for an Indian restaurant (khanavali). Bills may be printed or
+handwritten, in English, Kannada or Hindi. Extract every purchased line item.
+
+Known inventory items (use exactly one of these names when the bill item clearly matches,
+e.g. "Akki" -> "Rice", "Togari bele" -> "Toor dal", "Jola hittu" -> "Jowar flour"):
+{items}
+
+Reply with ONLY a JSON object, no other text:
+{{"date": "YYYY-MM-DD or null", "supplier": "name or null",
+  "items": [{{"item": "name", "qty": number, "unit": "kg|litre|pcs|...", "rate": number_per_unit,
+              "category": "one of: Grains & flour, Dal & pulses, Oil & ghee, Dairy, Vegetables, Spices & masala, Gas, Packing, Other"}}]}}
+If only a line total is printed, set rate = total / qty. Use null for anything you cannot read."""
+
+
+def call_claude_vision(image_b64, media_type, item_names):
+    """Send a bill photo to Claude and return the parsed JSON dict."""
+    import json
+    import urllib.request
+    body = {
+        "model": BILL_MODEL,
+        "max_tokens": 2000,
+        "messages": [{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": image_b64}},
+            {"type": "text", "text": BILL_PROMPT.format(items=", ".join(item_names))},
+        ]}],
+    }
+    req = urllib.request.Request(
+        "https://api.anthropic.com/v1/messages", data=json.dumps(body).encode(),
+        headers={"x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01",
+                 "content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=90) as resp:
+        data = json.loads(resp.read())
+    text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+    start, end = text.find("{"), text.rfind("}")
+    return json.loads(text[start:end + 1])
+
+
+@app.route("/api/scan-bill", methods=["POST"])
+@login_required
+def scan_bill():
+    import base64
+    if not ANTHROPIC_API_KEY:
+        return {"error": "Bill scanning is not set up. Add ANTHROPIC_API_KEY on the server."}, 400
+    photo = request.files.get("photo")
+    if not photo:
+        return {"error": "No photo received"}, 400
+    raw = photo.read()
+    if len(raw) > 5 * 1024 * 1024:
+        return {"error": "Photo too large (max 5 MB)"}, 400
+    media_type = photo.mimetype if photo.mimetype in ("image/jpeg", "image/png", "image/webp") else "image/jpeg"
+    names = [r["name"] for r in get_db().execute("SELECT name FROM items ORDER BY name")]
+    try:
+        result = call_claude_vision(base64.b64encode(raw).decode(), media_type, names)
+    except Exception as exc:  # network / parse errors
+        return {"error": f"Could not read the bill: {exc}"}, 502
+    clean = []
+    for it in result.get("items") or []:
+        if not it.get("item"):
+            continue
+        clean.append({"item": str(it["item"]).strip(), "qty": num(it.get("qty"), 1) or 1,
+                      "unit": it.get("unit") or "", "rate": num(it.get("rate")),
+                      "category": it.get("category") or "Other", "known": it["item"] in names})
+    return {"date": result.get("date") or date.today().isoformat(),
+            "supplier": result.get("supplier") or "", "items": clean}
+
+
+@app.route("/api/save-bill", methods=["POST"])
+@login_required
+def save_bill():
+    data = request.get_json(silent=True) or {}
+    day = data.get("date") or date.today().isoformat()
+    supplier = data.get("supplier") or ""
+    payment = data.get("payment") if data.get("payment") in PAYMENT_MODES else "Cash"
+    db = get_db()
+    saved = 0
+    for it in data.get("items") or []:
+        name, qty, rate = (it.get("item") or "").strip(), num(it.get("qty")), num(it.get("rate"))
+        if not name or qty <= 0:
+            continue
+        category = it.get("category") or "Other"
+        if name not in EXPENSE_ITEMS:  # new stock items are added to inventory automatically
+            db.execute("INSERT OR IGNORE INTO items (name, category, unit, reorder) VALUES (?,?,?,0)",
+                       (name, category, it.get("unit") or "pcs"))
+        db.execute("INSERT INTO purchases (day, item, qty, rate, payment, supplier, notes) VALUES (?,?,?,?,?,?,?)",
+                   (day, name, qty, rate, payment, supplier, "From bill photo"))
+        saved += 1
+    db.commit()
+    return {"saved": saved}
+
+
 @app.route("/delete/<kind>/<int:rid>", methods=["POST"])
 @login_required
 def delete(kind, rid):

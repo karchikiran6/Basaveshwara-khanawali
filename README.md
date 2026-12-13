@@ -6,6 +6,7 @@ A simple, mobile-friendly web app for the restaurant:
 - **Collection** – daily entry of Cash, UPI, Card, Online orders and plates sold
 - **Purchases** – groceries and other expenses (salary, rent, electricity…), with Cash / UPI / Credit (pay later)
 - **Inventory** – stock per item; purchases are added automatically, low items are flagged
+- **Bill assistant** – the "📷 Scan bill" button opens a side panel: take or upload a photo of a supplier bill, check the items it reads, and save them to Purchases and Inventory in one tap
 
 Data is stored in a single SQLite file (`data/khanavali.db`), so no separate database server is needed.
 
@@ -22,6 +23,21 @@ Data is stored in a single SQLite file (`data/khanavali.db`), so no separate dat
 4. Open `http://localhost:8000` (or `http://<server-ip>:8000` from your phone on the same network).
 
 Your data stays in the `data/` folder next to `docker-compose.yml`. Back it up by copying `data/khanavali.db`.
+
+## Bill scanning setup
+
+Bill photos are read by Claude through the Anthropic API, so the server needs an API key:
+
+1. Create a key at https://console.anthropic.com (API usage is billed per scan; a bill photo costs a few rupees or less).
+2. Next to `docker-compose.yml`, create a file named `.env` containing:
+
+   ```
+   ANTHROPIC_API_KEY=your-key-here
+   ```
+
+3. Restart: `docker compose up -d`.
+
+Never commit the `.env` file (it is already in `.gitignore`). Optional: set `BILL_MODEL` to choose a different Claude model.
 
 ## Run without Docker
 
