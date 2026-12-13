@@ -4,11 +4,7 @@ services:
     container_name: basaveshwara-khanavali
     ports:
       - "8000:8000"
-    environment:
-      APP_USERNAME: "Sidda"              # login username
-      APP_PASSWORD: "Sidda"              # login password
-      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY}"   # for bill photo scanning (put it in a .env file)
-      SECRET_KEY: "change-this-to-a-long-random-text"
+    env_file: .env                     # your secrets live here (never commit it)
     volumes:
-      - ./data:/app/data                 # your data is saved here
+      - ./data:/app/data               # only used if DATABASE_URL is empty
     restart: unless-stopped

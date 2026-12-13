@@ -1,16 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="kpis">
-  <div class="kpi"><div class="label">Today's collection</div><div class="value">{{ today_coll|rs }}</div></div>
-  <div class="kpi"><div class="label">This month collection</div><div class="value">{{ month_coll|rs }}</div></div>
-  <div class="kpi"><div class="label">This month expenses</div><div class="value">{{ month_exp|rs }}</div></div>
-  <div class="kpi"><div class="label">This month profit</div><div class="value {{ 'green' if profit >= 0 else 'red' }}">{{ profit|rs }}</div></div>
-  <div class="kpi"><div class="label">Supplier dues (credit)</div><div class="value">{{ dues|rs }}</div></div>
-  <div class="kpi"><div class="label">Items to reorder</div><div class="value red">{{ low|length }}</div></div>
+  <div class="kpi hero"><div class="label">Today's collection</div><div class="value">{{ s.today|rs }}</div></div>
+  <div class="kpi"><div class="label">This month collection</div><div class="value">{{ s.month_coll|rs }}</div></div>
+  <div class="kpi"><div class="label">This month expenses</div><div class="value">{{ s.month_exp|rs }}</div></div>
+  <div class="kpi"><div class="label">This month profit</div><div class="value {{ 'green' if s.profit >= 0 else 'red' }}">{{ s.profit|rs }}</div></div>
+  <div class="kpi"><div class="label">Supplier dues (credit)</div><div class="value">{{ s.dues|rs }}</div></div>
+  <div class="kpi"><div class="label">Items to reorder</div><div class="value red">{{ s.low|length }}</div></div>
+  <div class="kpi"><div class="label">Labour paid this month</div><div class="value">{{ s.labour|rs }}</div></div>
+  <div class="kpi"><div class="label">Wages still owed</div><div class="value">{{ s.owe|rs }}</div></div>
 </div>
 
 <div class="card">
-  <h2>Last 6 months <span class="legend"><span style="background:var(--brand)"></span>Collection<span style="background:#9ca3af"></span>Expenses</span></h2>
+  <h2>Last 6 months <span class="legend"><span style="background:var(--brand)"></span>Collection<span style="background:var(--acc)"></span>Expenses</span></h2>
   <div class="bars">
     {% for m in months %}
     <div class="bar-group">
@@ -38,15 +40,15 @@
     <tr><th>Category</th><th class="n">Amount</th></tr>
     {% for c in categories %}<tr><td>{{ c.category }}</td><td class="n">{{ c.amount|rs }}</td></tr>{% endfor %}
   </table>
-  {% else %}<p class="legend">No purchases this month yet.</p>{% endif %}
+  {% else %}<p class="legend">No expenses this month yet.</p>{% endif %}
 </div>
 
 <div class="card">
-  <h2>Items to reorder now</h2>
-  {% if low %}
+  <h2>Reorder now</h2>
+  {% if s.low %}
   <table>
     <tr><th>Item</th><th class="n">In stock</th><th class="n">Reorder at</th></tr>
-    {% for r in low %}<tr><td>{{ r.name }}</td><td class="n">{{ '%g'|format(r.in_stock) }} {{ r.unit }}</td><td class="n">{{ '%g'|format(r.reorder) }} {{ r.unit }}</td></tr>{% endfor %}
+    {% for r in s.low %}<tr><td>{{ r.name }}</td><td class="n">{{ r.in_stock|n }} {{ r.unit }}</td><td class="n">{{ r.reorder|n }} {{ r.unit }}</td></tr>{% endfor %}
   </table>
   {% else %}<p class="green">All items stocked.</p>{% endif %}
 </div>

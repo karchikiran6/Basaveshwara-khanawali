@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Attendance & payment</h2>
+  <form method="post" class="grid">
+    <input type="hidden" name="action" value="wage">
+    <label>Date <input type="date" name="day" value="{{ today }}" required></label>
+    <label>Worker
+      <select name="worker_id" required>
+        {% for w in workers %}<option value="{{ w.id }}">{{ w.name }}</option>{% else %}<option value="">Add a worker first</option>{% endfor %}
+      </select></label>
+    <label>Attendance
+      <select name="present"><option value="1">Full day</option><option value="0.5">Half day</option><option value="0">Absent / payment only</option></select></label>
+    <label>Paid now (₹) <input type="number" step="any" min="0" name="paid" inputmode="decimal"></label>
+    <label>Note <input type="text" name="note" placeholder="advance, bonus…"></label>
+    <button type="submit">Save</button>
+  </form>
+</div>
+
+<div class="card scroll">
+  <h2>Who is owed how much</h2>
+  <p class="legend">Earned = days worked × daily wage. Balance = earned − paid. A minus balance means an advance was taken.</p>
+  <table>
+    <tr><th>Worker</th><th>Work</th><th class="n">Wage/day</th><th class="n">Days (month)</th><th class="n">Paid (month)</th><th class="n">Earned (all)</th><th class="n">Paid (all)</th><th class="n">Balance to pay</th></tr>
+    {% for w in workers %}{% set bal = w.earned - w.paid_total %}
+    <tr><td><b>{{ w.name }}</b> {% if w.phone %}<span class="legend">{{ w.phone }}</span>{% endif %}</td><td>{{ w.role or '' }}</td>
+      <td class="n"><form method="post" style="display:flex;gap:4px;justify-content:flex-end"><input type="hidden" name="action" value="setwage"><input type="hidden" name="id" value="{{ w.id }}"><input type="number" step="any" name="wage" value="{{ w.wage|n }}" style="width:80px;margin:0"><button class="small">Save</button></form></td>
+      <td class="n">{{ w.m_days|n }}</td><td class="n">{{ w.m_paid|rs }}</td><td class="n">{{ w.earned|rs }}</td><td class="n">{{ w.paid_total|rs }}</td>
+      <td class="n"><b class="{{ 'red' if bal > 0 else 'green' }}">{{ bal|rs }}</b></td></tr>
+    {% else %}<tr><td colspan="8" class="legend">No workers yet. Add them below.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card scroll">
+  <h2>Recent attendance & payments</h2>
+  <table>
+    <tr><th>Date</th><th>Worker</th><th>Attendance</th><th class="n">Earned</th><th class="n">Paid</th><th>Note</th><th></th></tr>
+    {% for e in entries %}
+    <tr><td>{{ e.day }}</td><td>{{ e.name or '?' }}</td><td>{{ 'Full day' if e.present == 1 else ('Half day' if e.present == 0.5 else '—') }}</td>
+      <td class="n">{{ e.earned|rs }}</td><td class="n">{{ e.paid|rs }}</td><td>{{ e.note or '' }}</td>
+      <td><form method="post" action="{{ url_for('delete', kind='wage', rid=e.id) }}" onsubmit="return confirm('Delete this entry?')"><button class="small">Delete</button></form></td></tr>
+    {% else %}<tr><td colspan="7" class="legend">No entries yet.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>Add worker</h2>
+  <form method="post" class="grid">
+    <input type="hidden" name="action" value="worker">
+    <label>Name <input type="text" name="name" required></label>
+    <label>Work <input type="text" name="role" placeholder="Cook, rotti maker…"></label>
+    <label>Daily wage (₹) <input type="number" step="any" min="0" name="wage" required></label>
+    <label>Phone <input type="tel" name="phone"></label>
+    <button type="submit">Add worker</button>
+  </form>
+  <p class="legend">A new wage counts from new entries; past days keep the old wage.</p>
+</div>
+{% endblock %}
