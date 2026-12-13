@@ -12,7 +12,7 @@ Data is stored in a single SQLite file (`data/khanavali.db`), so no separate dat
 ## Run with Docker (recommended)
 
 1. Install Docker and Docker Compose.
-2. Open `docker-compose.yml` and change `APP_PASSWORD` and `SECRET_KEY`.
+2. Login is set in `docker-compose.yml` (`APP_USERNAME` / `APP_PASSWORD`, currently Sidda / Sidda). Change `SECRET_KEY` to any long random text.
 3. Run:
 
    ```bash
@@ -27,11 +27,11 @@ Your data stays in the `data/` folder next to `docker-compose.yml`. Back it up b
 
 ```bash
 pip install -r requirements.txt
-APP_PASSWORD=change-me python app.py
+APP_USERNAME=Sidda APP_PASSWORD=Sidda python app.py
 ```
 
 ## Put it online (public link)
 
 Deploy this repo on any host that runs Docker, for example a small VPS (DigitalOcean, AWS Lightsail, Hostinger VPS) or Render / Railway.
 On hosts with temporary disks, attach a persistent volume at `/app/data` so entries are not lost on restart.
-Set `APP_PASSWORD` and `SECRET_KEY` as environment variables there.
+Set `APP_USERNAME`, `APP_PASSWORD` and `SECRET_KEY` as environment variables there.

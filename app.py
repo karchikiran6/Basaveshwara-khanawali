@@ -8,6 +8,7 @@ from flask import (Flask, flash, g, redirect, render_template, request,
                    session, url_for)
 
 DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(__file__), "data", "khanavali.db"))
+APP_USERNAME = os.environ.get("APP_USERNAME", "")
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
 
 app = Flask(__name__)
@@ -96,10 +97,11 @@ def rupees(value):
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        if request.form.get("password") == APP_PASSWORD:
+        if (request.form.get("password") == APP_PASSWORD
+                and request.form.get("username", "").strip().lower() == APP_USERNAME.lower()):
             session["ok"] = True
             return redirect(request.args.get("next") or url_for("dashboard"))
-        flash("Wrong password")
+        flash("Wrong username or password")
     return render_template("login.html")
 
 
